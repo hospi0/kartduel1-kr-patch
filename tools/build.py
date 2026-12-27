@@ -104,6 +104,8 @@ def make(d):
     for x in PS: ptr.append(BASE+len(b));b+=x+b'\0';b+=bytes(-len(b)%4)
     z=d.files[FONTF][1];assert len(b)<=z,(len(b),z);c,h1,h2=code(len(b));p.put(FONTF,0,bytes(b).ljust(z,b'\0'))
     p.put(EXE,F(CODE),c);p.put(EXE,F(TAB),struct.pack('<45I',*ptr))
+    # Q&A 첫 쪽(R1_1) 배치표: 원래 오른쪽 조각이 64칸에서 시작해 63칸이 비어 세로줄로 보임 → 다른 쪽과 같은 63 으로
+    for a in (0x80080D32,0x80080D4E): assert E[F(a):F(a)+2]==b'\x40\0',hex(a);p.put(EXE,F(a),b'\x3f\0')
     for a,old,new in ((LOAD,0x80040C70,h1),(GLY,0x80063CE8,h2)): assert E[F(a):F(a)+4]==jal(old);p.put(EXE,F(a),jal(new))
     open(ft.path,'w',encoding='utf-8').write(''.join(x+'\n' for x in ft.k));print('글자',len(ft.k),'글꼴 파일',len(b),'/',z,'훅',hex(h1),hex(h2));return p
 if __name__=='__main__':

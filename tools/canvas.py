@@ -5,10 +5,10 @@ def seam(t):
     X=[x for x in range(W-1) if (base+x)%pw==pw-1 and len(set(I[:,x].tolist()))==1];Y=[y for y in range(H) if (t['xy'][1]+y)%256==255 and len(set(I[y].tolist()))==1]
     return X,Y
 class Canvas:
-    def __init__(s,ts,dropx=True):
+    def __init__(s,ts,dropx=True,skip={}): # skip={그림 순번:[게임이 안 그리는 줄]} — 원본이 비워 두지 않아 자동으로 못 찾는 것
         s.ts=ts;s.m=[];P=[]
-        for t in ts:
-            X,Y=seam(t);xs=[x for x in range(t['img'].shape[1]) if x not in X or not dropx];ys=[y for y in range(t['img'].shape[0]) if y not in Y or not dropx];s.m.append((np.array(ys),np.array(xs)));P.append(t['img'][np.ix_(ys,xs)])
+        for k,t in enumerate(ts):
+            X,Y=seam(t);Y=sorted(set(Y)|set(skip.get(k,())));xs=[x for x in range(t['img'].shape[1]) if x not in X or not dropx];ys=[y for y in range(t['img'].shape[0]) if y not in Y or not dropx];s.m.append((np.array(ys),np.array(xs)));P.append(t['img'][np.ix_(ys,xs)])
         assert len({p.shape[1] for p in P})==1,[p.shape for p in P]
         s.h=[p.shape[0] for p in P];s.I=np.vstack(P).copy();s.O=s.I.copy();p=tim.c15(ts[0]['cl'].reshape(-1)).astype(int);s.p=p
         for t in ts[1:]:

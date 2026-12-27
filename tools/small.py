@@ -24,18 +24,18 @@ class Img:
         lim=lim or x1
         if x+w>lim: s.over.append((s.f,s.i,t,x+w-lim))
     def stamp(s,r,x,y,n,col,ol):
-        H,W=s.I.shape;M={}
+        H,W=s.I.shape;M={};sk=getattr(s,'skip',9999)   # skip = 게임이 안 그리는 칸: 글자가 걸치면 한 칸 건너 씀
         for i,(c,k) in enumerate(r):
             if c!=' ':
-                for a,b in zip(*np.nonzero(draw.glyph(c,n))): M[(y+a-1,x+b)]=k
+                for a,b in zip(*np.nonzero(draw.glyph(c,n))): M[(y+a-1,int(x+b))]=k
             x+=draw.adv(c,n,r[i+1][0] if i+1<len(r) else '',r[i-1][0] if i else '')
         if ol is not None:
             for (a,b) in M:
                 for q in (-1,0,1):
                     for w in (-1,0,1):
-                        if 0<=a+q<H and 0<=b+w<W and (a+q,b+w) not in M: s.I[a+q,b+w]=ol
+                        if 0<=a+q<H and 0<=b+w<W and (a+q,b+w) not in M: s.I[a+q,min(W-1,b+w+(b+w>=sk))]=ol
         for (a,b),k in M.items():
-            if 0<=a<H and 0<=b<W: s.I[a,b]=col(a,k)
+            if 0<=a<H and 0<=b<W-(b>=sk): s.I[a,b+(b>=sk)]=col(a,k)
             else: s.over.append((s.f,s.i,'밖',a,b))
 D={}
 D['S_DEMO/SDEMO_F1.TIM']=(0,['야아,안녕.','네 주행은 잘 봤어.','솜씨가 훌륭하던걸.','전 레이스 우승이라니','나도 깜짝 놀랐어.','우선 축하해!','네 주행을 보니 설레서','나도 달리고 싶어졌어.','어때,나랑 한판 붙어','보지 않을래?'])
@@ -108,7 +108,7 @@ def restore(m,rc,step=24,ys=None):
             m.I[y,x]=v
 def record(d,R):
     for l in GP.split('\n'):
-        a=l.split();y=int(a[0]);f='RECORD/1994.TIM' if y==1994 else f'RECORD/P{1 if y<1988 else 2 if y<1991 else 3}/{y}.TIM';m=Img(d,f);dx=-1 if y==1994 else (4 if y==1992 else 0);n=len(a)-1
+        a=l.split();y=int(a[0]);f='RECORD/1994.TIM' if y==1994 else f'RECORD/P{1 if y<1988 else 2 if y<1991 else 3}/{y}.TIM';m=Img(d,f);m.skip=255;dx=-1 if y==1994 else (4 if y==1992 else 0);n=len(a)-1
         W=m.ix((255,255,255));K=m.ix((8,8,8));col=lambda yy,k:W;rng=(72,72+24*n);Y0=79
         def put(t,x,yy,fn=11,x1=None,al='l'):
             r=draw.runs(t);w=draw.width(r,fn)
@@ -165,9 +165,11 @@ def tiku(d,R):
         for p,s_ in zip(*np.nonzero(a)): m.I[y+p,s_]=g[p]
         n.I[y:y+24,:]=3;L,Q=B[k].split('|')
         for M,t,x,W,K,lim in ((m,L,105,0,12,255),(n,Q,2,0,2,255)):
+            gp=7
+            while x+sum(draw.width(draw.runs(w_),9)+gp for w_ in t.split())-gp>lim-1 and gp>4: gp-=1   # 255칸은 안 그려짐
             for w_ in t.split():
-                r=draw.runs(w_);M.stamp(r,x,y+4,9,lambda a_,k_,W=W:W,K);x+=draw.width(r,9)+7
-            if x-7>lim: M.over.append((M.f,M.i,t,x-7-lim))
+                r=draw.runs(w_);M.stamp(r,x,y+4,9,lambda a_,k_,W=W:W,K);x+=draw.width(r,9)+gp
+            if x-gp>lim-1: M.over.append((M.f,M.i,t,x-gp-lim))
         # 점포
     for k in range(8):
         y=24*k%80
